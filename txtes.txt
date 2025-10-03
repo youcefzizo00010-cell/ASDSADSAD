@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>التقاط صورة بالكاميرا</title>
+<style>
+  body { font-family: Tahoma, Arial; text-align:center; padding:30px; background:#f7f7f7; color:#222; }
+  .card { display:inline-block; padding:18px; background:#fff; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.08); }
+  video, img { border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.12); max-width:100%; height:auto; }
+  #controls { margin-top:12px; }
+  button, a.button { padding:8px 14px; font-size:16px; margin:0 6px; text-decoration:none; color:#fff; background:#2b7cff; border-radius:6px; display:inline-block; }
+  button.secondary { background:#6c757d; }
+  .notice { color:#666; font-size:14px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h2>التقاط صورة عبر الكاميرا</h2>
+    <p class="notice">المتصفح سيطلب إذن الوصول إلى الكاميرا — اضغط "السماح" إن رغبت بالتصوير.</p>
+
+    <video id="video" width="420" height="315" autoplay playsinline></video>
+    <canvas id="canvas" width="420" height="315" style="display:none;"></canvas>
+
+    <div id="controls">
+      <button id="startBtn">تشغيل الكاميرا</button>
+      <button id="captureBtn" class="secondary" style="display:none;">التقاط صورة</button>
+      <a id="downloadBtn" class="button" style="display:none;">تحميل الصورة</a>
+      <button id="stopBtn" class="secondary" style="display:none;">إيقاف الكاميرا</button>
+    </div>
+
+    <div id="result" style="margin-top:16px;"></div>
+    <p style="margin-top:12px; color:#999; font-size:13px;">تنبيه: لا تختص بحقوق تصوير الآخرين. استخدام غير قانوني قد يسبب مشاكل.</p>
+  </div>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const startBtn = document.getElementById('startBtn');
+const captureBtn = document.getElementById('captureBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const stopBtn = document.getElementById('stopBtn');
+const result = document.getElementById('result');
+let stream = null;
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    video.srcObject = stream;
+    startBtn.style.display = "none";
+    captureBtn.style.display = "inline-block";
+    stopBtn.style.display = "inline-block";
+  } catch (err) {
+    alert("تعذر الوصول إلى الكاميرا أو رفض الإذن.");
+    console.error(err);
+  }
+}
+
+function takePhoto() {
+  if (!stream) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = video.videoWidth || 420;
+  canvas.height = video.videoHeight || 315;
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL('image/png');
+  result.innerHTML = `<img src="${dataUrl}" alt="الصورة الملتقطة" width="420">`;
+  downloadBtn.style.display = "inline-block";
+  downloadBtn.href = dataUrl;
+  downloadBtn.download = "photo.png";
+}
+
+function stopCamera() {
+  if (!stream) return;
+  stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  video.srcObject = null;
+  startBtn.style.display = "inline-block";
+  captureBtn.style.display = "none";
+  stopBtn.style.display = "none";
+}
+
+startBtn.addEventListener('click', startCamera);
+captureBtn.addEventListener('click', takePhoto);
+stopBtn.addEventListener('click', stopCamera);
+</script>
+</body>
+</html>
